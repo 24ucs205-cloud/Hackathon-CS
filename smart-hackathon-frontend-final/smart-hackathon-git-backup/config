@@ -1,0 +1,16 @@
+[core]
+	repositoryformatversion = 0
+	filemode = false
+	bare = false
+	logallrefupdates = true
+	symlinks = false
+	ignorecase = true
+[remote "old-origin"]
+	url = https://github.com/24ucs205-cloud/Web-application-for-Smart-AI-Hackathon
+	fetch = +refs/heads/*:refs/remotes/old-origin/*
+[branch "main"]
+	remote = old-origin
+	merge = refs/heads/main
+[remote "origin"]
+	url = https://github.com/24ucs205-cloud/smart-hackathon-frontend.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
