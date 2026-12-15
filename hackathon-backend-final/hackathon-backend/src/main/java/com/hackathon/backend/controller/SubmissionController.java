@@ -169,7 +169,15 @@ public class SubmissionController {
     @GetMapping("/participant/{participantId}")
     @PreAuthorize("hasAnyRole('PARTICIPANT', 'JUDGE', 'ADMIN')")
     public ResponseEntity<List<Submission>> getParticipantSubmissions(
+            @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable String participantId) {
+
+        if (isParticipant(principal)
+                && !participantId.equals(principal.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You can only access your own submissions."
+            );
+        }
 
         return ResponseEntity.ok(
                 submissionService.getParticipantSubmissions(participantId)
@@ -180,11 +188,25 @@ public class SubmissionController {
     @GetMapping("/team/{teamId}")
     @PreAuthorize("hasAnyRole('PARTICIPANT', 'JUDGE', 'ADMIN')")
     public ResponseEntity<List<Submission>> getTeamSubmissions(
+            @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable String teamId) {
+
+        if (isParticipant(principal)
+                && !teamId.equals(principal.getUser().getTeamId())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You can only access your own team's submissions."
+            );
+        }
 
         return ResponseEntity.ok(
                 submissionService.getTeamSubmissions(teamId)
         );
+    }
+
+    private boolean isParticipant(UserPrincipal principal) {
+        return principal != null
+                && principal.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_PARTICIPANT"));
     }
 
     // GET ROUND SUBMISSIONS

@@ -154,7 +154,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
 
                 .requestMatchers(
-                    "/api/auth/**"
+                    "/api/auth/login",
+                    "/api/auth/register"
                 ).permitAll()
 
                 .requestMatchers(
@@ -183,6 +184,69 @@ public class SecurityConfig {
 
                 .requestMatchers(
                     "/api/questions/generate"
+                ).hasRole("ADMIN")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.POST,
+                    "/api/questions"
+                ).hasRole("ADMIN")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.DELETE,
+                    "/api/proctoring/alerts"
+                ).hasRole("ADMIN")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.GET,
+                    "/api/proctoring/alerts/**"
+                ).hasAnyRole("ADMIN", "JUDGE")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.POST,
+                    "/api/proctoring/events"
+                ).hasRole("PARTICIPANT")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.POST,
+                    "/api/certificates"
+                ).hasRole("ADMIN")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.GET,
+                    "/api/certificates"
+                ).hasAnyRole("ADMIN", "JUDGE")
+
+                .requestMatchers(
+                    "/api/plagiarism/**"
+                ).hasAnyRole("ADMIN", "JUDGE")
+
+                .requestMatchers(
+                    "/api/analytics/**"
+                ).hasAnyRole("ADMIN", "JUDGE")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.POST,
+                    "/api/evaluations/**"
+                ).hasAnyRole("ADMIN", "JUDGE")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.GET,
+                    "/api/evaluations"
+                ).hasAnyRole("ADMIN", "JUDGE")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.POST,
+                    "/api/teams/**"
+                ).hasRole("ADMIN")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.PUT,
+                    "/api/teams/**"
+                ).hasRole("ADMIN")
+
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.DELETE,
+                    "/api/teams/**"
                 ).hasRole("ADMIN")
 
                 .requestMatchers(

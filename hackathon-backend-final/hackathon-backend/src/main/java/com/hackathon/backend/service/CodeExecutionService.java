@@ -3,9 +3,11 @@ package com.hackathon.backend.service;
 
 import com.hackathon.backend.model.Question;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,6 +15,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -23,6 +26,20 @@ public class CodeExecutionService {
 
     private static final int TIMEOUT_SECONDS = 10;
     private static final int COMPILE_TIMEOUT_SECONDS = 15;
+    private static final int MAX_CODE_BYTES = 65_536;
+    private static final int MAX_OUTPUT_BYTES = 65_536;
+
+    @Value("${code.execution.sandbox:local}")
+    private String sandboxMode;
+
+    @Value("${code.execution.docker.c-image:gcc:13}")
+    private String dockerCImage;
+
+    @Value("${code.execution.docker.java-image:eclipse-temurin:17-jdk}")
+    private String dockerJavaImage;
+
+    @Value("${code.execution.docker.node-image:node:20-alpine}")
+    private String dockerNodeImage;
 
     // ==========================================
     // AUTO EVALUATION
@@ -110,14 +127,27 @@ public class CodeExecutionService {
                 );
             }
 
+            if (sourceCode.getBytes(StandardCharsets.UTF_8).length > MAX_CODE_BYTES) {
+                return new RunResult(
+                        "ERROR",
+                        "",
+                        "Source code exceeds maximum allowed size (64 KB)."
+                );
+            }
+
             String lang = language.trim().toLowerCase();
 
-            boolean windows = System.getProperty("os.name")
+            boolean useDocker = "docker".equalsIgnoreCase(sandboxMode);
+            boolean windows = !useDocker && System.getProperty("os.name")
                     .toLowerCase().contains("win");
 
             dir = Files.createTempDirectory(
                     "hackathon-" + UUID.randomUUID()
             );
+
+            if (useDocker) {
+                return runInDocker(lang, sourceCode, input, dir);
+            }
 
             List<String> compileCommand = new ArrayList<>();
             List<String> runCommand = new ArrayList<>();
@@ -329,6 +359,88 @@ public class CodeExecutionService {
     }
 
     // ==========================================
+    // DOCKER SANDBOX EXECUTION
+    // ==========================================
+
+    private RunResult runInDocker(
+            String lang,
+            String sourceCode,
+            String input,
+            Path dir) throws IOException, InterruptedException {
+
+        String image;
+        String innerCmd;
+
+        switch (lang) {
+            case "c" -> {
+                Files.writeString(dir.resolve("main.c"), sourceCode, StandardCharsets.UTF_8);
+                image = dockerCImage;
+                innerCmd = "gcc /work/main.c -o /tmp/main && /tmp/main";
+            }
+            case "c++", "cpp" -> {
+                Files.writeString(dir.resolve("main.cpp"), sourceCode, StandardCharsets.UTF_8);
+                image = dockerCImage;
+                innerCmd = "g++ /work/main.cpp -o /tmp/main && /tmp/main";
+            }
+            case "java" -> {
+                Files.writeString(dir.resolve("Main.java"), sourceCode, StandardCharsets.UTF_8);
+                image = dockerJavaImage;
+                innerCmd = "javac -encoding UTF-8 -d /tmp /work/Main.java && java -cp /tmp Main";
+            }
+            case "javascript", "js" -> {
+                Files.writeString(dir.resolve("main.js"), sourceCode, StandardCharsets.UTF_8);
+                image = dockerNodeImage;
+                innerCmd = "node /work/main.js";
+            }
+            default -> {
+                return new RunResult(
+                        "UNSUPPORTED_LANGUAGE",
+                        "",
+                        "Supported languages: C, C++, Java, JavaScript."
+                );
+            }
+        }
+
+        List<String> command = List.of(
+                "docker", "run", "--rm", "-i",
+                "--network=none",
+                "--memory=256m",
+                "--cpus=0.5",
+                "--pids-limit=64",
+                "--read-only",
+                "--tmpfs", "/tmp:rw,exec,nosuid,size=64m",
+                "-v", dir.toAbsolutePath() + ":/work:ro",
+                image,
+                "sh", "-c", innerCmd
+        );
+
+        ProcessResult execution = runProcess(
+                command,
+                dir,
+                input,
+                TIMEOUT_SECONDS + COMPILE_TIMEOUT_SECONDS
+        );
+
+        if (execution.timedOut()) {
+            return new RunResult(
+                    "TIME_LIMIT_EXCEEDED",
+                    execution.output(),
+                    "Program exceeded the time limit."
+            );
+        }
+
+        if (execution.exitCode() != 0) {
+            return new RunResult(
+                    "RUNTIME_ERROR",
+                    execution.output(),
+                    execution.output()
+            );
+        }
+
+        return new RunResult("SUCCESS", execution.output(), "");
+    }
+
+    // ==========================================
     // PROCESS RUNNER
     // ==========================================
 
@@ -345,19 +457,19 @@ public class CodeExecutionService {
 
         builder.redirectErrorStream(true);
 
+        // Strip sensitive backend env vars (JWT_SECRET, GEMINI_API_KEY, MONGODB_URI, etc.)
+        sanitizeEnvironment(builder.environment());
+
         Process process = builder.start();
 
-        // Read program output while running.
+        // Read program output while running, bounded to MAX_OUTPUT_BYTES.
 
         CompletableFuture<String> outputFuture =
                 CompletableFuture.supplyAsync(() -> {
 
                     try {
 
-                        return new String(
-                                process.getInputStream().readAllBytes(),
-                                StandardCharsets.UTF_8
-                        );
+                        return readBoundedOutput(process.getInputStream());
 
                     } catch (IOException e) {
 
@@ -417,6 +529,63 @@ public class CodeExecutionService {
                 output,
                 !finished
         );
+    }
+
+    private void sanitizeEnvironment(Map<String, String> env) {
+        String path = env.get("PATH");
+        if (path == null) {
+            path = env.get("Path");
+        }
+        String systemRoot = env.get("SystemRoot");
+        String windir = env.get("WINDIR");
+        String temp = env.get("TEMP");
+        String tmp = env.get("TMP");
+
+        env.clear();
+
+        if (path != null) {
+            env.put("PATH", path);
+        }
+        if (systemRoot != null) {
+            env.put("SystemRoot", systemRoot);
+        }
+        if (windir != null) {
+            env.put("WINDIR", windir);
+        }
+        if (temp != null) {
+            env.put("TEMP", temp);
+        }
+        if (tmp != null) {
+            env.put("TMP", tmp);
+        }
+    }
+
+    private String readBoundedOutput(InputStream stream) throws IOException {
+        byte[] buffer = new byte[4096];
+        int totalRead = 0;
+        StringBuilder sb = new StringBuilder();
+        boolean truncated = false;
+
+        int read;
+        while ((read = stream.read(buffer)) != -1) {
+            int remaining = MAX_OUTPUT_BYTES - totalRead;
+            if (remaining <= 0) {
+                truncated = true;
+                break;
+            }
+            int toAppend = Math.min(read, remaining);
+            sb.append(new String(buffer, 0, toAppend, StandardCharsets.UTF_8));
+            totalRead += toAppend;
+            if (read > remaining) {
+                truncated = true;
+                break;
+            }
+        }
+
+        if (truncated) {
+            sb.append("\n... [output truncated at 64 KB]");
+        }
+        return sb.toString();
     }
 
     // ==========================================
