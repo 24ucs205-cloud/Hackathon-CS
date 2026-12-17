@@ -171,6 +171,10 @@ public class SecurityConfig {
                 ).permitAll()
 
                 .requestMatchers(
+                    "/api/home/**"
+                ).permitAll()
+
+                .requestMatchers(
                     "/"
                 ).permitAll()
 
