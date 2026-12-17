@@ -111,7 +111,7 @@ All proctoring signals are stored and surfaced as *signals for human review*, ne
 
 - `GET /api/admin/participants`, `GET /api/admin/judges`, `GET /api/admin/teams`
 
-## MongoDB collections
+## PostgreSQL / Neon tables
 
 `users, teams, competitions, questions, evening_challenges, submissions, evaluations, judge_evaluations, proctoring_alerts, plagiarism_results, certificates, notifications, leaderboard`
 

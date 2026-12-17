@@ -7,7 +7,7 @@ public enum CompetitionStatus {
     STOPPED,
     COMPLETED,
 
-    // Legacy values for existing MongoDB records
+    // Legacy values for existing records
     MORNING_ACTIVE,
     EVENING_ACTIVE
 }

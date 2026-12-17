@@ -1,7 +1,7 @@
 package com.hackathon.backend.repository;
 
 import com.hackathon.backend.model.Competition;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface CompetitionRepository extends MongoRepository<Competition, String> {
+public interface CompetitionRepository extends JpaRepository<Competition, String> {
 }

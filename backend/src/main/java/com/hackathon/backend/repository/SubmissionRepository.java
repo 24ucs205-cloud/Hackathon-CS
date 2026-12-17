@@ -1,12 +1,12 @@
 package com.hackathon.backend.repository;
 
 import com.hackathon.backend.model.Submission;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
 public interface SubmissionRepository
-        extends MongoRepository<Submission, String> {
+        extends JpaRepository<Submission, String> {
 
     List<Submission> findByParticipantId(String participantId);
 

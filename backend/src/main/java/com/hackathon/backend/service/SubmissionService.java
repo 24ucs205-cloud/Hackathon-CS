@@ -163,7 +163,7 @@ public class SubmissionService {
                         )
                 );
 
-        // Store the actual MongoDB User ID
+        // Store the actual database User ID
         submission.setParticipantId(user.getId());
 
         if (!isBlank(user.getName())) {

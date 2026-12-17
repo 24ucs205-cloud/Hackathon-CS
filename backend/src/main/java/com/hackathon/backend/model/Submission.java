@@ -5,19 +5,29 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Id;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Column;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
 
-@Document(collection = "submissions")
+@Entity
+@Table(name = "submissions")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class Submission {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     private String participantId;
@@ -32,11 +42,16 @@ public class Submission {
     // ALL for combined Round I submission
     private String level;
 
+    @Column(columnDefinition = "text")
     private String question;
+    @Column(columnDefinition = "text")
     private String code;
+    @Column(columnDefinition = "text")
     private String output;
 
     // Store all three levels in one submission
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
     private List<LevelSubmission> levels;
 
     private Integer score = 0;
@@ -50,8 +65,11 @@ public class Submission {
     public static class LevelSubmission {
 
         private String level;
-        private String question;
-        private String code;
-        private String output;
+        @Column(columnDefinition = "text")
+    private String question;
+        @Column(columnDefinition = "text")
+    private String code;
+        @Column(columnDefinition = "text")
+    private String output;
     }
 }

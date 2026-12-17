@@ -3,21 +3,31 @@ package com.hackathon.backend.model;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Id;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Column;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
 /**
  * AI / automated evaluation of a submission (correctness, quality, efficiency).
  */
-@Document(collection = "evaluations")
+@Entity
+@Table(name = "evaluations")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class Evaluation {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     private String submissionId;
@@ -34,8 +44,10 @@ public class Evaluation {
 
     private String efficiency;
 
+    @Column(columnDefinition = "text")
     private String feedback;
 
+    @Column(columnDefinition = "text")
     private String improvedCode;
 
     private Integer rank;

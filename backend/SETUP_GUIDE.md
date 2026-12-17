@@ -1,100 +1,88 @@
-# Setup Guide — Smart Hackathon Backend
-
-Target layout on your machine:
-```
-D:\smart-hackathon-frontend   ← your existing React frontend (untouched)
-D:\hackathon-backend          ← this project
-```
+# Setup Guide — Smart Hackathon Backend (PostgreSQL / Neon)
 
 ## 1. Prerequisites
 
-- Java 17+ (`java -version`)
-- Maven (bundled via `mvnw.cmd`, no separate install needed — it self-downloads on first run)
-- MongoDB running locally on `27017` (Community Server or `mongod` service)
-- Node.js (for the existing frontend's `npm`/`vite`)
+- Java 17+
+- Maven (bundled via `mvnw.cmd`)
+- PostgreSQL database (local PostgreSQL or Neon serverless Postgres)
+- Node.js for the frontend
 
-## 2. MongoDB
+## 2. Database
 
-Start MongoDB locally (if installed as a Windows service it's likely already running). Verify:
-```powershell
-mongosh --eval "db.runCommand({ ping: 1 })"
+### Local PostgreSQL
+
+Create a database:
+
+```sql
+CREATE DATABASE smart_hackathon;
 ```
-No manual database creation is needed — `smart_hackathon` is created automatically on first write.
 
-To use MongoDB Atlas instead, set an environment variable with your connection string (see step 4) instead of the local default.
+And use a URL like:
 
-## 3. Gemini API key (optional — only needed for AI question generation)
-
-Get a key from Google AI Studio, then in PowerShell (this session only):
 ```powershell
-$env:GEMINI_API_KEY = "your-key-here"
+$env:DATABASE_URL = "jdbc:postgresql://localhost:5432/smart_hackathon"
+$env:DATABASE_USERNAME = "postgres"
+$env:DATABASE_PASSWORD = "your-password"
 ```
-To make it persistent across sessions:
-```powershell
-setx GEMINI_API_KEY "your-key-here"
-```
-The app **starts fine without this** — only `POST /api/questions/generate` requires it, and returns a clear `503` if it's missing.
 
-## 4. Configure environment variables (PowerShell)
+### Neon Postgres (recommended for hosting)
+
+1. Create a project/branch in Neon.
+2. Copy the pooled connection details.
+3. Set the JDBC URL (replace the standard `postgresql://` URL with `jdbc:postgresql://`) and add `sslmode=require`:
+
+```powershell
+$env:DATABASE_URL = "jdbc:postgresql://ep-xxx-pooler.<region>.aws.neon.tech/neondb?sslmode=require"
+$env:DATABASE_USERNAME = "your-neon-user"
+$env:DATABASE_PASSWORD = "your-neon-password"
+```
+
+The backend uses `spring.jpa.hibernate.ddl-auto=update`, so tables are created/updated automatically on startup.
+
+## 3. Environment variables
 
 ```powershell
 cd D:\hackathon-backend
 $env:JWT_SECRET = "replace-with-a-long-random-string-at-least-32-characters"
-$env:MONGODB_URI = "mongodb://localhost:27017/smart_hackathon"   # optional, this is already the default
-$env:CORS_ALLOWED_ORIGINS = "http://localhost:5173"              # optional, this is already the default
-$env:GEMINI_API_KEY = "your-key-here"                             # optional
+$env:DATABASE_URL = "jdbc:postgresql://..."
+$env:DATABASE_USERNAME = "..."
+$env:DATABASE_PASSWORD = "..."
+$env:CORS_ALLOWED_ORIGINS = "http://localhost:5173"
+$env:GEMINI_API_KEY = "your-key-here"   # optional
 ```
 
-Never commit these values or the `GEMINI_API_KEY` to Git.
+Never commit real credentials or the Gemini API key.
 
-## 5. Run the backend
+## 4. Run the backend
 
 ```powershell
-cd D:\hackathon-backend
 .\mvnw.cmd clean install
 .\mvnw.cmd spring-boot:run
 ```
-First run downloads dependencies and can take a few minutes. Watch the console for:
-- `Started HackathonBackendApplication` — the app is up on `http://localhost:8080`
-- Two log lines from `DataSeeder` confirming the demo Admin/Judge accounts were seeded.
 
-## 6. Run the frontend (unchanged)
+Watch for `Started HackathonBackendApplication`. `DataSeeder` creates/updates the demo Admin/Judge accounts.
+
+## 5. Run the frontend
 
 ```powershell
 cd D:\smart-hackathon-frontend
 npm install
 npm run dev
 ```
-Opens at `http://localhost:5173`. The frontend currently has no wired API calls — connecting specific screens to these endpoints is the next step once you confirm the backend runs cleanly.
 
-## 7. Testing the API
+The frontend talks to `http://localhost:8080` by default, or to `VITE_API_URL` when set.
 
-Quick check with curl / PowerShell `Invoke-RestMethod`:
-```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login `
-  -ContentType "application/json" `
-  -Body '{"email":"admin@hackathon.com","password":"Admin@123"}'
-```
-Or import `API_DOCUMENTATION.md`'s endpoint list into Postman/Insomnia.
+## 6. Demo credentials
 
-## 8. Demo credentials (seeded automatically on first boot)
-
-| Role  | Email | Password |
+| Role | Email | Password |
 |---|---|---|
 | ADMIN | admin@hackathon.com | Admin@123 |
 | JUDGE | judge@hackathon.com | Judge@123 |
 
-**These are demo credentials — change or remove them before any real deployment.**
+Change or remove these before a real deployment.
 
-## 9. Connecting frontend and backend
+## 7. Hosting notes
 
-The frontend currently has no API integration (it's a static UI mockup — confirmed by inspecting `App.jsx`, `admin.jsx`, `judge.jsx`, `participant.jsx`, `login.jsx`). To wire it up without touching the visual design:
-1. Add a small `src/lib/api.js` in the frontend with a `fetch`/`axios` wrapper that reads the JWT from state/localStorage and calls `http://localhost:8080/api/...`.
-2. Add `src/lib/socket.js` using `@stomp/stompjs` + `sockjs-client` (`npm install @stomp/stompjs sockjs-client`) pointed at `http://localhost:8080/ws`.
-3. Wire existing button `onClick` handlers to call these functions instead of (or in addition to) any local mock state — without changing JSX structure, CSS, or layout.
-
-This wiring step is intentionally not done automatically in this pass, per your instruction to touch backend code only — say the word and I'll do it as a clearly separate, additive patch.
-
-## 10. Known limitation — build not verified here
-
-I could not run `mvn clean install` myself in the environment I built this in (its network access doesn't reach Maven Central), so **running step 5 yourself is the real first compile check**. If `mvnw.cmd clean install` reports errors, send me the output and I'll fix them directly.
+- Netlify: frontend only (`frontend/`, Vite build).
+- Render: backend Web Service (`backend/`, Docker) with `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS` set.
+- Code execution is demo-only; use isolated execution before public/untrusted use.

@@ -1,7 +1,7 @@
 package com.hackathon.backend.repository;
 
 import com.hackathon.backend.model.PlagiarismResult;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface PlagiarismResultRepository extends MongoRepository<PlagiarismResult, String> {
+public interface PlagiarismResultRepository extends JpaRepository<PlagiarismResult, String> {
 }

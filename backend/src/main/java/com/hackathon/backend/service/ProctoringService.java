@@ -172,7 +172,7 @@ public class ProctoringService {
                 .findByParticipantId(participantId);
     }
 
-    // Permanently delete all proctoring alerts from MongoDB
+    // Permanently delete all proctoring alerts from the database
     public void clearAllAlerts() {
         proctoringAlertRepository.deleteAll();
     }
