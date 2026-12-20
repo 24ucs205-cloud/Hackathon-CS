@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
@@ -10,15 +9,9 @@ import "./participant.css";
 // =================================================
 
 const commonQuestions = {
-  0: "Given an array of integers, determine the total number of odd and even elements and display their respective counts.",
-
-Clue: Every number has a hidden property based on its divisibility.",
-  1: "Given two integers, exchange their values without using a third variable or any arithmetic operators.",
-
-Clue: Think beyond conventional mathematical operations and explore the properties of binary values.",
-  2: "Given a positive integer, determine whether its square ends with the same digits as the original number.",
-
-Clue: Sometimes, a number retains its identity even after being transformed into a larger value.",
+  0: "Given an array of integers, determine the total number of odd and even elements and display their respective counts.\n\nClue: Every number has a hidden property based on its divisibility.",
+  1: "Given two integers, exchange their values without using a third variable or any arithmetic operators.\n\nClue: Think beyond conventional mathematical operations and explore the properties of binary values.",
+  2: "Given a positive integer, determine whether its square ends with the same digits as the original number.\n\nClue: Sometimes, a number retains its identity even after being transformed into a larger value.",
 };
 
 const morningQuestions = {
@@ -32,9 +25,9 @@ const morningQuestions = {
 // =================================================
 
 const commonInputs = {
-  0: "5\n12 45 7 89 23",
-  1: "5",
-  2: "12345",
+  0: "5\n12 45 7 89 23", // n, then n elements -> Odd: 4, Even: 1
+  1: "10 20", // two integers -> 20 10
+  2: "76", // 76 * 76 = 5776 -> ends with 76 (YES)
 };
 
 const morningInputs = {
@@ -1077,7 +1070,9 @@ function Participant({ logout }) {
                     {level === item && (
                       <div className="question-box">
                         <strong>Question</strong>
-                        <p>{currentMorningQuestion}</p>
+                        <p style={{ whiteSpace: "pre-line" }}>
+                          {currentMorningQuestion}
+                        </p>
                       </div>
                     )}
                   </div>
@@ -1088,14 +1083,14 @@ function Participant({ logout }) {
 
               <section className="rules-box">
                 <div className="section-label">
-                   ROUND I RULES
+                  ROUND I RULES
                 </div>
 
                 <span>• Choose only one language.</span>
                 <span>• Solve Level 0, Level 1 and Level 2.</span>
-                <span>•Tab switching and suspicious activities will be monitored.</span>
-               <span>•Solve and submit problems within the time limit.</span> 
-              <span>•Late submissions will not be accepted.</span> 
+                <span>• Tab switching and suspicious activities will be monitored.</span>
+                <span>• Solve and submit problems within the time limit.</span>
+                <span>• Late submissions will not be accepted.</span>
                 <span>• Submit before the timer ends.</span>
                 <span>• All activity is monitored.</span>
               </section>
@@ -1156,16 +1151,15 @@ function Participant({ logout }) {
 
               <section className="rules-box">
                 <div className="section-label">
-                 ROUND II RULES
+                  ROUND II RULES
                 </div>
 
                 <span>• Use HTML and CSS.</span>
                 <span>• Recreate the given image.</span>
                 <span>• Do not refresh or close the coding platform during the competition.</span>
                 <span>• Complete the given web development task within the time limit.</span>
-                <span>•Tab switching and suspicious activities will be monitored.</span>
+                <span>• Tab switching and suspicious activities will be monitored.</span>
                 <span>• Submit before the timer ends.</span>
-
               </section>
             </>
           )}
