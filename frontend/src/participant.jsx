@@ -10,13 +10,13 @@ import "./participant.css";
 // =================================================
 
 const commonQuestions = {
-  0: "Given an array of integers, determine the total number of odd and even elements and display their respective counts.
+  0: "Given an array of integers, determine the total number of odd and even elements and display their respective counts.",
 
 Clue: Every number has a hidden property based on its divisibility.",
-  1: "Given two integers, exchange their values without using a third variable or any arithmetic operators.
+  1: "Given two integers, exchange their values without using a third variable or any arithmetic operators.",
 
 Clue: Think beyond conventional mathematical operations and explore the properties of binary values.",
-  2: "Given a positive integer, determine whether its square ends with the same digits as the original number.
+  2: "Given a positive integer, determine whether its square ends with the same digits as the original number.",
 
 Clue: Sometimes, a number retains its identity even after being transformed into a larger value.",
 };
